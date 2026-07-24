@@ -134,14 +134,6 @@ nextflow run $TOOLS_DIR/pmbb-nf-toolkit-prscsx/prscsx.nf \
 ## Input Files for PRS-CSx
 
 
-* LD Panels
-
-    * Genetic ancestry specific linkage disequilibrium (LD) panels. These can be generated from 1000 genomes (1KG) data or UK Biobank (UKBB data). They must be for one of the five 1000 genomes super populations (AFR, AMR, EAS, EUR, SAS). These can be downloaded from the PRS-CSx GitHub: 
-
-    * Type: LD Panels
-
-    * Format: hdf5
-
 * my_prscsx
 
     * Path to the 
@@ -179,6 +171,14 @@ nextflow run $TOOLS_DIR/pmbb-nf-toolkit-prscsx/prscsx.nf \
     ```
     CHR     SNP     BP      A1      A2      FRQ_AFR FRQ_AMR FRQ_EAS FRQ_EUR FRQ_SAS FLP_AFR FLP_AMR FLP_EAS FLP_EUR FLP_SAS
     ```
+
+* LD Panels
+
+    * Genetic ancestry specific linkage disequilibrium (LD) panels. These can be generated from 1000 genomes (1KG) data or UK Biobank (UKBB data). They must be for one of the five 1000 genomes super populations (AFR, AMR, EAS, EUR, SAS). These can be downloaded from the PRS-CSx GitHub: 
+
+    * Type: LD Panels
+
+    * Format: hdf5
 ## Output Files for PRS-CSx
 
 
@@ -209,21 +209,17 @@ nextflow run $TOOLS_DIR/pmbb-nf-toolkit-prscsx/prscsx.nf \
 ### PRScsx
 
 
-* `write_posterior_samples` (Type: Bool (Java: true or false))
+* `my_prscsx` (Type: File Path)
 
-    * If True and META_FLAG also True, write all posterior samples of meta-analyzed SNP effect sizes after thinning. Default is False.
-
-* `mcmc_burnin` (Type: String)
-
-    * Number of burnin iterations. Default is 500 * the number of discovery populations
+    * Path to the 
 
 * `seed` (Type: String)
 
     * Non-negative integer which seeds the random number generator. This can be any number, I always pick 7.
 
-* `param_b` (Type: String)
+* `write_posterior_samples` (Type: Bool (Java: true or false))
 
-    * Parameter b in the gamma-gamma prior. Default is 0.5
+    * If True and META_FLAG also True, write all posterior samples of meta-analyzed SNP effect sizes after thinning. Default is False.
 
 * `meta_flag` (Type: Bool (Java: true or false))
 
@@ -233,25 +229,29 @@ nextflow run $TOOLS_DIR/pmbb-nf-toolkit-prscsx/prscsx.nf \
 
     * Thinning factor of the Markov chain. Default is 5
 
-* `my_prscsx` (Type: File Path)
+* `mcmc_burnin` (Type: String)
 
-    * Path to the 
+    * Number of burnin iterations. Default is 500 * the number of discovery populations
 
-* `LD_directory` (Type: File Path)
+* `mcmc_iterations` (Type: String)
 
-    * FULL FILE PATH to directory with LD panels and Multi-Ancestry SNP info file. you MUST use LD panels from the PRScsx github because they have RSIDs matching the multi-ancestry SNP file that is specific to PRScsx. You must include a slash (/) after the directory name. If you want to use a relative path, add "${launchDir}/" in front of the path
-
-* `param_a` (Type: String)
-
-    * Parameter a in the gamma-gamma prior. Default is 1
+    * Total number of MCMC iterations. Default is 1,000 * the number of discovery populations
 
 * `param_phi` (Type: String)
 
     * if NOT using, specify as 'auto'. if using: Global shrinkage parameter phi. If phi is not specified, it will be learnt from the data using a fully Bayesian approach. This usually works well for polygenic traits with very large GWAS sample sizes (hundreds of thousands of subjects). For GWAS with limited sample sizes (including most of the current disease GWAS), fixing phi to 1e-02 (for highly polygenic traits) or 1e-04 (for less polygenic traits), or doing a small-scale grid search (e.g., phi = 1e-6, 1e-4, 1e-2, 1) to find the optimal phi value in the validation dataset often improves perdictive performance. format should be 1e-02 (make sure to include the zero after the minus)
 
-* `mcmc_iterations` (Type: String)
+* `param_b` (Type: String)
 
-    * Total number of MCMC iterations. Default is 1,000 * the number of discovery populations
+    * Parameter b in the gamma-gamma prior. Default is 0.5
+
+* `param_a` (Type: String)
+
+    * Parameter a in the gamma-gamma prior. Default is 1
+
+* `LD_directory` (Type: File Path)
+
+    * FULL FILE PATH to directory with LD panels and Multi-Ancestry SNP info file. you MUST use LD panels from the PRScsx github because they have RSIDs matching the multi-ancestry SNP file that is specific to PRScsx. You must include a slash (/) after the directory name. If you want to use a relative path, add "${launchDir}/" in front of the path
 ### Pre-Processing
 
 
@@ -269,25 +269,29 @@ nextflow run $TOOLS_DIR/pmbb-nf-toolkit-prscsx/prscsx.nf \
 
     * LD panel types: 1000 genomes or UKBiobank. Label 1000 genomes as “1kg” and UKBB as “ukbb”
 
+* `prscsx_group_cohort_map` (Type: Map (Dictionary))
+
+    * prscsx computes scores for multiple ancestry groups (defined by LD reference panels) at the same time. it is possible that cohort names can include ancestry labels (especially when stitching a GWAS workflow to PRScsx). this maps a "score group nickname" (key) to cohort names (values) included in descriptor table. because prscsx can only include one analysis from each ancestry group, DO NOT duplicate ancestry groups in analysis groups. thus, prscsx will compute scores simultaneously by score group and phenotype. keys should be score groups and values should be a list of cohorts in each score group
+
 * `input_descriptor_table_colnames` (Type: Map (Dictionary))
 
     * dictionary including names of essential columns in input descriptor table. specifies cohort (nickname or dataset), ancestry of LD reference panel (AFR, AMR, EAS, EUR, SAS), phenotype GWAS sample size, and summary statistic FULL FILE PATH AND FILENAME column names (If you want to use a relative path, add "${launchDir}/" in front of the path)
-
-* `my_python` (Type: File Path)
-
-    * Path to the python executable to be used for python scripts - often it comes from the docker/singularity container (/opt/conda/bin/python)
 
 * `input_descriptor_table_filename (PRS-CSx)` (Type: File Path)
 
     * file that specifies the cohort, ancestry, phenotype, GWAS sample size, and summary statistics filename. must have five columns in this order: cohort, ancestry, phenotype, GWAS sample size, summary statistics filename. MUST BE A CSV (comma delimited)
 
-* `prscsx_group_cohort_map` (Type: Map (Dictionary))
-
-    * prscsx computes scores for multiple ancestry groups (defined by LD reference panels) at the same time. it is possible that cohort names can include ancestry labels (especially when stitching a GWAS workflow to PRScsx). this maps a "score group nickname" (key) to cohort names (values) included in descriptor table. because prscsx can only include one analysis from each ancestry group, DO NOT duplicate ancestry groups in analysis groups. thus, prscsx will compute scores simultaneously by score group and phenotype. keys should be score groups and values should be a list of cohorts in each score group
-
 * `gwas_meta_workflow_stitching` (Type: Bool (Java: true or false))
 
     * whether an individual is stitching another workflow to this one, specifically, stitching a GWAS or meta analysis to this workflow. DO NOT put true if stitching PRScsx to a workflow AFTER. Only put true if stitching to a workflow BEFORE PRScsx
+
+* `my_python` (Type: File Path)
+
+    * Path to the python executable to be used for python scripts - often it comes from the docker/singularity container (/opt/conda/bin/python)
+
+* `chromosome_list` (Type: List)
+
+    * This list is used primarily for parallelization of the workflow. List of chromosomes, for testing use smaller chromosomes e.g chromosome_list = ["20", "21", "22"]
 # Configuration and Advanced Workflow Files
 
 ## Example Config File Contents (From Path)
